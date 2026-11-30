@@ -312,7 +312,7 @@ def _extraer_condiciones(doc):
         'beneficio_alimentacion': re.compile(r'Bonos?\s+de\s+Alimentaci[oó]n[^:]*:\s*\$([\d.,]+)', re.IGNORECASE),
         'auxilio_localizacion':   re.compile(r'Auxilio de Localizaci[oó]n\s*:\s*\$([\d.,]+)', re.IGNORECASE),
         'beneficio_pension':      re.compile(r'Pensi[oó]n Voluntaria[^:]*:\s*\$([\d.,]+)', re.IGNORECASE),
-        'condicion_descanso':     re.compile(r'^Descanso\s*:\s*(.+)$', re.IGNORECASE),
+        'condicion_descanso':     re.compile(r'^Descanso\s*[:\-]?\s*(.+)$', re.IGNORECASE),
     }
 
     for p in parrafos:
@@ -336,7 +336,8 @@ def _extraer_condiciones(doc):
                     campos[clave] = m.group(1).strip()
 
     # proyecto: buscar "proyecto CODIGO NOMBRE" en el párrafo introductorio
-    pat_proy = re.compile(r'proyecto\s+([\w\d]+\s+[\w\d\s]+?)(?:[,.]|$)', re.IGNORECASE)
+    # (tolera guiones: "proyecto 30025 - ARIS MINING CONSTRUCCION, ...")
+    pat_proy = re.compile(r'proyecto\s+([\w\d][\w\d\s\-]+?)(?:[,.]|$)', re.IGNORECASE)
     for p in parrafos:
         m = pat_proy.search(p)
         if m and not campos.get('proyecto'):
