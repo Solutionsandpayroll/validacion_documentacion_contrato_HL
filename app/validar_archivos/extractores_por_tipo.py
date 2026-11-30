@@ -35,6 +35,12 @@ PATRON_CC = re.compile(
 )
 PATRON_MONTO = re.compile(r'\$\s*([\d.,]+)')
 
+# Celdas/párrafos de la firma del representante legal de la empresa.
+# Su C.C. NO es la del trabajador y debe excluirse de la extracción.
+PATRON_REPRESENTANTE = re.compile(
+    r'representad[oa]\s+legalmente|representante\s+legal', re.IGNORECASE
+)
+
 # Un "encabezado de sección" en estos documentos es una línea corta, casi
 # toda en mayúsculas y sin ":" de campo (p.ej. "AUXILIO EXTRALEGAL DE VIVIENDA").
 # Se usa como frontera para saber dónde termina una sección al buscar montos.
@@ -164,11 +170,15 @@ def _extraer_auxilio(doc):
     parrafos = _parrafos(doc)
 
     # ── nombre, documento y ciudad_expedicion desde tabla de firma ──────────
+    # Se excluyen celdas del representante legal de la empresa, cuya C.C.
+    # aparece siempre junto a "Representado Legalmente por".
     for tabla in doc.tables:
         for fila in tabla.rows:
             for celda in fila.cells:
                 texto_celda = celda.text.strip()
                 if not texto_celda:
+                    continue
+                if PATRON_REPRESENTANTE.search(texto_celda):
                     continue
                 m_cc = PATRON_CC.search(texto_celda)
                 if m_cc and 'nombre' not in campos:
@@ -251,9 +261,13 @@ def _extraer_auxilio(doc):
     if v:
         campos['aux_vivienda'] = v
 
-    # ── beneficio_alimentacion (Peoplepass) ─────────────────────────────────
-    pat_peoplepass = re.compile(r'PEOPLEPASS', re.IGNORECASE)
-    v = _extraer_monto_seccion(parrafos, pat_peoplepass)
+    # ── beneficio_alimentacion: tarjeta PEOPLEPASS / PLUXEE o
+    #    "auxilio extralegal de alimentación" (sin "EN OBRA", que va a aux_almuerzo)
+    pat_alimentacion = re.compile(
+        r'PEOPLEPASS|PLUXEE|auxilio\s+extralegal\s+de\s+alimentaci[oó]n(?!\s+en\s+obra)',
+        re.IGNORECASE,
+    )
+    v = _extraer_monto_seccion(parrafos, pat_alimentacion)
     if v:
         campos['beneficio_alimentacion'] = v
 
@@ -460,9 +474,10 @@ def _extraer_medicas(doc):
             campos['nombre'] = p
             break
 
-    # cargo: "contratado para el cargo de CARGO" — cortar en espacio/punto/coma
+    # cargo: "contratado para el cargo de CARGO" — cortar en coma/punto/
+    # palabra conectora, con o sin espacio previo (ej. "COORDINADOR HSE, cualquier")
     pat_cargo = re.compile(
-        r'contratado\s+para\s+el\s+cargo\s+de\s+([A-ZÁÉÍÓÚ][A-ZÁÉÍÓÚ\s]+?)(?:\s+(?:cualquier|en|y|,|\.)|$)',
+        r'contratado\s+para\s+el\s+cargo\s+de\s+([A-ZÁÉÍÓÚ][A-ZÁÉÍÓÚ\s]*?)(?=\s*(?:[.,]|\s(?:cualquier|en|y)\b)|$)',
         re.IGNORECASE
     )
     for p in parrafos:

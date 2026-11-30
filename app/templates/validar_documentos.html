@@ -1362,12 +1362,12 @@ Salario basico mensual: $ 4.151.984
             .replace(/[^a-z0-9]/g, ' ');
 
         const patterns = {
-            'AUXILIO': /\bauxilio\b/,
-            'CONDICIONES': /\bcondicion(es)?\b/,
-            'CONTRATO': /\bcontrato\b/,
-            'MAN_CONF': /\bmanual\b|\bconfidencialidad\b|\bman\b.*\bconf\b/,
-            'MEDICAS': /\bmedic[ao]s?\b|\bexamen\b|\baptitud\b/,
-            'RIESGO': /\briesgo\b/
+            'AUXILIO': /\bvinc\b|\bauxilio\b/,
+            'CONDICIONES': /\bcond\b|\bcondicion(es)?\b/,
+            'CONTRATO': /\bcont\b|\bcontrato\b/,
+            'MAN_CONF': /\bman\s*conf\b|\bmanual\b|\bconfidencialidad\b/,
+            'MEDICAS': /\brec\s*med\b|\bmedic[ao]s?\b|\bexamen\b|\baptitud\b/,
+            'RIESGO': /\bnot\s*riesg\b|\briesgo\b/
         };
 
         for (const [key, regex] of Object.entries(patterns)) {

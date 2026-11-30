@@ -37,6 +37,29 @@ def limpiar_numero(texto):
     return re.sub(r'\D', '', str(texto))
 
 
+# La C.C. del representante legal de la empresa aparece siempre 1-2 líneas
+# debajo de "Representado Legalmente por". NO es la cédula del trabajador y
+# no debe contar como inconsistencia interna del documento.
+_PATRON_REPRESENTANTE = re.compile(
+    r'representad[oa]\s+legalmente|representante\s+legal', re.IGNORECASE
+)
+_PATRON_EXPEDIDA = re.compile(r'expedid[oa]', re.IGNORECASE)
+
+
+def _es_cc_del_representante(texto, posicion):
+    """True si el número en `posicion` pertenece a quien firma por la empresa."""
+    inicio_linea = texto.rfind('\n', 0, posicion) + 1
+    fin_linea = texto.find('\n', posicion)
+    if fin_linea == -1:
+        fin_linea = len(texto)
+    linea_actual = texto[inicio_linea:fin_linea]
+    # La línea de firma del trabajador siempre trae "Expedida en CIUDAD"
+    if _PATRON_EXPEDIDA.search(linea_actual):
+        return False
+    lineas_previas = texto[:inicio_linea].split('\n')[-2:]
+    return any(_PATRON_REPRESENTANTE.search(l) for l in lineas_previas)
+
+
 def buscar_todos_documentos_en_texto(texto):
     """
     Busca TODOS los números de documento/CC en el texto.
@@ -59,6 +82,10 @@ def buscar_todos_documentos_en_texto(texto):
 
         # Filtrar números muy cortos (menos de 5 dígitos) o muy largos (más de 15)
         if len(numero_limpio) < 5 or len(numero_limpio) > 15:
+            continue
+
+        # Ignorar la C.C. del representante legal de la empresa
+        if _es_cc_del_representante(texto, match.start()):
             continue
 
         # Obtener la línea completa donde aparece

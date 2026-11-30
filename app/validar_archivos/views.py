@@ -28,12 +28,12 @@ NUMEROS_PREDETERMINADOS = {
 }
 
 TIPOS_DOCUMENTOS = {
-    "AUXILIO":     "Auxilio",
-    "CONDICIONES": "Condiciones",
-    "CONTRATO":    "Contrato",
-    "MAN_CONF":    "Manual y Confidencialidad",
-    "MEDICAS":     "Médicas",
-    "RIESGO":      "Riesgo",
+    "AUXILIO":     "VINC",
+    "CONDICIONES": "COND",
+    "CONTRATO":    "CONT OB",
+    "MAN_CONF":    "MAN CONF",
+    "MEDICAS":     "REC MED",
+    "RIESGO":      "NOT RIESG",
 }
 
 # Lista de todos los campos que manejamos en el formulario y sesión
@@ -276,14 +276,12 @@ def validar_documentos(request):
     datos_para_mostrar = form_data_sesion  # valor por defecto (GET)
 
     if request.method == "POST":
-        # Guardar todos los datos del POST en la sesión, preservando valores anteriores si el nuevo está vacío
+        # Guardar todos los datos del POST en la sesión tal como fueron
+        # enviados: un campo vacío es intencional (p.ej. N/A en la nueva
+        # orden) y NO debe rellenarse con el valor de una validación anterior.
         nuevos_datos = {}
         for campo in CAMPOS_FORMULARIO:
-            valor_nuevo = request.POST.get(campo, "").strip()
-            if valor_nuevo:
-                nuevos_datos[campo] = valor_nuevo
-            else:
-                nuevos_datos[campo] = form_data_sesion.get(campo, "")
+            nuevos_datos[campo] = request.POST.get(campo, "").strip()
         request.session["form_data"] = nuevos_datos
         request.session.modified = True
         datos_para_mostrar = nuevos_datos  # usar los datos ya combinados/actualizados
